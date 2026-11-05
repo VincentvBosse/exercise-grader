@@ -52,3 +52,31 @@ exercises:
       - key: "2.4"
         title: "Ausdrücke optimieren"
         points: 2
+  exercise-03:
+    tasks:
+      - key: "3.1"
+        title: "Kreisgrößen"
+        points: 3
+        subtasks:
+          - key: "3.1a"
+            title: "direkte Umrechnung"
+            points: 1
+          - key: "3.1b"
+            title: "indirekte Umrechnung"
+            points: 1
+          - key: "3.1c"
+            title: "converter.py"
+            points: 1
+      - key: "3.2"
+        title: "Datumsrechner"
+        points: 3
+        subtasks:
+          - key: "3.2a"
+            title: "is_leap_year"
+            points: 1
+          - key: "3.2b"
+            title: "days_in_month"
+            points: 2
+      - key: "3.3"
+        title: "Gruppenarbeit: Textadventure"
+        points: 4
