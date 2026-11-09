@@ -3,6 +3,7 @@
 import io
 from contextlib import redirect_stdout
 
+import _hopper_harness as harness
 from print2 import main
 
 
@@ -10,7 +11,7 @@ def test_two_lines():
     buf = io.StringIO()
     with redirect_stdout(buf):
         main()
-    assert buf.getvalue() == "Zeile 1\nZeile 2\n"
+    harness.assert_lines(buf.getvalue(), "Zeile 1\nZeile 2\n")
 
 
 def test_line_count():

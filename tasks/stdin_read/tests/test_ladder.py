@@ -23,10 +23,10 @@ SUBMISSION = os.environ["SUBMISSION"]
 def test_ladder_subprocess():
     proc = harness.run_program(os.path.join(SUBMISSION, "ladder.py"), stdin_text="3\n4\n")
     assert proc.returncode == 0
-    assert proc.lines == ["5.0"]
+    harness.assert_lines(proc.lines, ["5.0"])
 
 
 def test_ladder_run_module():
     out, g = harness.run_module(os.path.join(SUBMISSION, "ladder.py"), stdin_text="6\n8\n")
-    assert out == "10.0\n"
+    harness.assert_lines(out, "10.0\n")
     assert g["width"] == 6

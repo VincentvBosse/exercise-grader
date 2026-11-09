@@ -18,6 +18,8 @@ import io
 import os
 import runpy
 
+import _hopper_harness as harness
+
 SUBMISSION = os.environ["SUBMISSION"]
 
 
@@ -25,7 +27,7 @@ def test_output():
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
         runpy.run_path(os.path.join(SUBMISSION, "print1.py"))
-    assert buffer.getvalue() == "Hello, World!\n"
+    harness.assert_lines(buffer.getvalue(), "Hello, World!\n")
 
 
 def test_single_string_constant():

@@ -7,6 +7,7 @@ runner (any filenames work; there is no required solution.py).
 import io
 from contextlib import redirect_stdout
 
+import _hopper_harness as harness
 from print1 import main
 
 
@@ -14,4 +15,4 @@ def test_hello_world():
     buf = io.StringIO()
     with redirect_stdout(buf):
         main()
-    assert buf.getvalue() == "Hello, World!\n"
+    harness.assert_lines(buf.getvalue(), "Hello, World!\n")

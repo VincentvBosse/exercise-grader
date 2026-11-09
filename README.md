@@ -299,7 +299,10 @@ validating both exit codes and the `GraderResult` shape against the contract.
    explicitly: `contextlib.redirect_stdout` around `runpy.run_path(<file>)` or a
    `main()` call, or
    `subprocess.run([sys.executable, <file>], capture_output=True, text=True)`.
-   For a submission that reads stdin, use the harness the base image ships:
+   Compare the captured output with `harness.assert_lines(actual, expected)`, which
+   raises an `AssertionError` with a summary, the first differing line, and a
+   unified diff instead of a one-line list comparison. For a submission that reads
+   stdin, use the harness the base image ships:
    `import _hopper_harness as harness` (the reserved name cannot be shadowed by
    a submission file) and feed stdin explicitly. Importing such a submission
    hits EOF and the runner records a `tests.notes` entry instead of a
@@ -318,14 +321,14 @@ validating both exit codes and the `GraderResult` shape against the contract.
         # Subprocess: program gets "3\n4\n" on stdin, output is captured.
         proc = harness.run_program(os.path.join(SUBMISSION, "ladder.py"), stdin_text="3\n4\n")
         assert proc.returncode == 0
-        assert proc.lines == ["5.0"]
+        harness.assert_lines(proc.lines, ["5.0"])
 
 
     def test_program_in_process():
         # In-process: runpy under a patched sys.stdin; second value is the
         # module globals.
         out, g = harness.run_module(os.path.join(SUBMISSION, "ladder.py"), stdin_text="6\n8\n")
-        assert out == "10.0\n"
+        harness.assert_lines(out, "10.0\n")
         assert g["width"] == 6
     ```
 
