@@ -299,10 +299,10 @@ validating both exit codes and the `GraderResult` shape against the contract.
    explicitly: `contextlib.redirect_stdout` around `runpy.run_path(<file>)` or a
    `main()` call, or
    `subprocess.run([sys.executable, <file>], capture_output=True, text=True)`.
-   Compare the captured output with `harness.assert_lines(actual, expected)`, which
-   raises an `AssertionError` with a summary, the first differing line, and a
-   unified diff instead of a one-line list comparison. For a submission that reads
-   stdin, use the harness the base image ships:
+   Compare the captured output with `harness.assert_lines(actual, expected)`,
+   which raises an `AssertionError` with a summary, the first differing line,
+   and a unified diff instead of a one-line list comparison. For a submission
+   that reads stdin, use the harness the base image ships:
    `import _hopper_harness as harness` (the reserved name cannot be shadowed by
    a submission file) and feed stdin explicitly. Importing such a submission
    hits EOF and the runner records a `tests.notes` entry instead of a
