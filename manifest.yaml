@@ -80,3 +80,30 @@ exercises:
       - key: "3.3"
         title: "Gruppenarbeit: Textadventure"
         points: 4
+  exercise-04:
+    tasks:
+      - key: "4.1"
+        title: "Sequenzen"
+        points: 3
+        subtasks:
+          - key: "4.1a"
+            title: "filter_range"
+            points: 1.5
+          - key: "4.1b"
+            title: "dot_product"
+            points: 1.5
+      - key: "4.2"
+        title: "Mathematische Konstante Pi"
+        points: 3
+      - key: "4.3"
+        title: "Vigenre-Chiffre"
+        points: 4
+        subtasks:
+          - key: "4.3a"
+            title: "encode_char"
+            points: 1.5
+          - key: "4.3b"
+            title: "encode_message"
+            points: 2.5
+
+
