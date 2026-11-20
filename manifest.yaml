@@ -105,5 +105,25 @@ exercises:
           - key: "4.3b"
             title: "encode_message"
             points: 2.5
-
+  exercise-05:
+    tasks:
+      - key: "5.1"
+        title: "Cocktails Mission"
+        points: 5
+      - key: "5.2"
+        title: "Ägyptische Brüche"
+        points: 4
+      - key: "5.3"
+        title: "Wordle"
+        points: 11
+        subtasks:
+          - key: "5.3a"
+            title: "next_guess"
+            points: 4
+          - key: "5.3b"
+            title: "analyze_guess"
+            points: 4
+          - key: "5.3c"
+            title: "wordle"
+            points: 3
 
