@@ -3,6 +3,8 @@ import math
 import ast
 from types import GenericAlias
 from typing import Callable, Optional, Iterable, Iterator, Type, TypeAliasType, Any, get_type_hints, get_origin, TypeVar, get_args
+import _hopper_harness as harness
+from unittest.mock import patch
 SUBMISSION = os.environ["SUBMISSION"]
 
 pfad = os.path.join(os.environ["SUBMISSION"], "wordle.py")
@@ -62,6 +64,11 @@ def check_no_top_level_stmts() -> bool:
             return False
     return True
 
+def random_word(s: str):
+    def inner():
+        return s
+    return inner
+
 # tests
 def test_ex3_wordle_no_top_level_stmts():
     assert check_no_top_level_stmts()
@@ -70,3 +77,86 @@ def test_ex3a_next_guess_annot():
     from wordle import next_guess
     func = next_guess
     assert check_annot(func, [int], str), f"wrong annotation in {func.__name__}"
+
+def test_ex3a_next_guess():
+    from wordle import next_guess
+    func = next_guess
+    x1 = 6
+    text = "pflaume\nbanane\nbananen\nkürbis\n"
+    res, out = harness.run_callable(
+        next_guess,
+        x1,
+        stdin_text=text,
+        )
+    expected = "KÜRBIS"
+    expected_stdout = "Nächster Tipp: Ihr Wort hat nicht die geforderte Länge 6!\nNächster Tipp: Ihr Wort enthält mehrfach vorkommende Buchstaben!\nNächster Tipp: Ihr Wort hat nicht die geforderte Länge 6!\nNächster Tipp: "
+    assert res == expected, f"wrong result for {func.__name__}({x1}) with input text {text}. expected: {expected}, got: {res}"
+    harness.assert_lines(expected_stdout, out)
+    x1 = 3
+    text = "ast\n"
+    res, out = harness.run_callable(
+        next_guess,
+        x1,
+        stdin_text=text,
+        )
+    expected = "AST"
+    expected_stdout = "Nächster Tipp: "
+    assert res == expected, f"wrong result for {func.__name__}({x1}) with input text {text}. expected: {expected}, got: {res}"
+    harness.assert_lines(expected_stdout, out)
+
+def test_ex3b_analyze_guess_annot():
+    from wordle import analyze_guess
+    func = analyze_guess
+    assert check_annot(func, [str, str], str), f"wrong annotation in {func.__name__}"
+
+def test_ex3b_analyze_guess():
+    from wordle import analyze_guess
+    func = analyze_guess
+    x1 = "RAUM"
+    x2 = "KAUM"
+    res = func(x1, x2)
+    expected = ".AUM"
+    assert res == expected, f"wrong result for {func.__name__}({x1}, {x2}). expected: {expected}, got: {res}"
+    x1 = "MAUER"
+    x2 = "LAMPE"
+    res = func(x1, x2)
+    expected = "mA.e."
+    assert res == expected, f"wrong result for {func.__name__}({x1}, {x2}). expected: {expected}, got: {res}"
+    x1 = "PAUSE"
+    x2 = "OLIVE"
+    res = func(x1, x2)
+    expected = "....E"
+    assert res == expected, f"wrong result for {func.__name__}({x1}, {x2}). expected: {expected}, got: {res}"
+    x1 = "WELT"
+    x2 = "RAUM"
+    res = func(x1, x2)
+    expected = "...."
+    assert res == expected, f"wrong result for {func.__name__}({x1}, {x2}). expected: {expected}, got: {res}"
+    x1 = "A"
+    x2 = "B"
+    res = func(x1, x2)
+    expected = "."
+    assert res == expected, f"wrong result for {func.__name__}({x1}, {x2}). expected: {expected}, got: {res}"
+    x1 = ""
+    x2 = ""
+    res = func(x1, x2)
+    expected = ""
+    assert res == expected, f"wrong result for {func.__name__}({x1}, {x2}). expected: {expected}, got: {res}"
+    x1 = "KAUM"
+    x2 = "KAUM"
+    res = func(x1, x2)
+    expected = "KAUM"
+    assert res == expected, f"wrong result for {func.__name__}({x1}, {x2}). expected: {expected}, got: {res}"
+
+def test_ex3c_wordle():
+    from wordle import wordle
+    with patch("wordle.random_word", random_word("FAHRT")):
+        text = "pause\npflaume\nlager\ntraum\nfahrt\n"
+        _, out = harness.run_callable(wordle, stdin_text=text)
+        expected_stdout = "Das gesuchte Wort hat 5 Buchstaben!\nNächster Tipp: > .A...\nNächster Tipp: Ihr Wort hat nicht die geforderte Länge 5!\nNächster Tipp: > .A..r\nNächster Tipp: > tra..\nNächster Tipp: Glückwunsch, Sie haben das Wort \"FAHRT\" erraten! :)\n"
+        harness.assert_lines(expected_stdout, out)
+
+    with patch("wordle.random_word", random_word("BLICKE")):
+        text = "blicke"
+        _, out = harness.run_callable(wordle, stdin_text=text)
+        expected_stdout = "Das gesuchte Wort hat 6 Buchstaben!\nNächster Tipp: Glückwunsch, Sie haben das Wort \"BLICKE\" erraten! :)\n"
