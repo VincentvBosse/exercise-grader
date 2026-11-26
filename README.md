@@ -3,8 +3,9 @@
 A fresh, minimal, self-contained **grader image** that demonstrates the
 `GraderResult` contract for the **deadline grade** stage. It derives from
 `codeberg.org/hopper/grader-base:latest` (the shared framework) and adds only a
-stage config, task tests, and a demo workspace. It is intentionally free of
-compatibility formats, points/scores, and network assumptions.
+stage config, a course-specific notes validator, task tests, and a demo
+workspace. It is intentionally free of compatibility formats, points/scores, and
+network assumptions.
 
 ## Two-stage contract
 
@@ -33,9 +34,11 @@ the canonical `GraderResult` schema, and PyYAML. This image contains **only**:
 
 ```
 grader-example/
-  Dockerfile                 FROM codeberg.org/hopper/grader-base:latest; copies config + tasks + workspace
+  Dockerfile                 FROM codeberg.org/hopper/grader-base:latest; installs flake8, copies config +
+                             validator + tasks + workspace
   .dockerignore
   config.yaml                stage config (ordered steps + tests)
+  validate_notes.py          course-specific NOTES.md / Zeitbedarf validator
   manifest.yaml              task structure manifest (baked to /hopper/manifest.yaml)
   tasks/
     count_vowels/tests/test_count_vowels.py
@@ -47,18 +50,23 @@ grader-example/
     stdin_read/tests/test_ladder.py
   workspace/                 minimal example submissions (baked into image)
     count_vowels/solution.py
+    count_vowels/NOTES.md
     is_palindrome/solution.py
+    is_palindrome/NOTES.md
     print_trio/print1.py      (print_trio has no solution.py - any
     print_trio/print2.py       filenames work; the tests import the
     print_trio/print3.py       print1/print2/print3 modules directly)
+    print_trio/NOTES.md
     print_toplevel/print1.py   (a bare top-level print, no main() and no
                                __name__ guard; the test runs the file via
                                runpy and reads the source via $SUBMISSION)
+    print_toplevel/NOTES.md
     stdin_read/ladder.py       (reads stdin at top level, no main() and no
                                __name__ guard; the import hits EOF and the
                                runner records a non-fatal note, while the
                                test drives the file through the harness
                                with explicit stdin)
+    stdin_read/NOTES.md
   smoke.sh                   build + end-to-end smoke tests
   README.md
 ```
@@ -78,7 +86,14 @@ duplicated here - they live in `grader-base/`.
       compile and test results. A lint failure still marks the run as failed.
     - **Compile step** - syntax-checks **every** `.py` file in the submission
       directory in memory (no `.pyc` side effects, so a read-only submission
-      directory is fine). On failure, `on_failure: stop` halts and omits tests.
+      directory is fine). On failure, `on_failure: stop` halts and omits the
+      notes check and tests.
+    - **Notes step** - runs the course-specific `validate_notes.py` against the
+      submission directory. It checks that `NOTES.md` exists and contains
+      exactly one `Zeitbedarf: <number> h` line. It uses `on_failure: continue`,
+      so the tests still run; a notes failure still marks the run as failed. The
+      group-exercise member list and the HTTP student lookup from the legacy
+      2025ws-eidp validator have been intentionally dropped.
     - **Test step** - runs the bundled tests for that exercise against the
       student's submission using the shared dependency-free test runner. Every
       `.py` file in the submission is imported as a module named by its file
@@ -96,6 +111,20 @@ duplicated here - they live in `grader-base/`.
    tests).
 
 No cloning, no network, no secrets, no points.
+
+## `validate_notes.py`
+
+A fresh, course-specific script (no legacy `build.py`/`build.json`/adapter
+imports). It takes the submission directory as its only argument and:
+
+1. Checks that `<submission>/NOTES.md` exists.
+2. Checks that `NOTES.md` contains **exactly one** `Zeitbedarf: <number> h` line
+   (e.g. `Zeitbedarf: 3.5 h`).
+
+It exits `0` on success and `1` on failure, printing a helpful message to stdout
+(captured as the step's `logs`). It performs **no network access**, reads **no
+secrets**, and does **not** validate a group member list - only `NOTES.md` and
+the Zeitbedarf entry.
 
 ## Task structure manifest
 
@@ -196,6 +225,11 @@ Stdout (the only JSON line):
 			"name": "compile",
 			"logs": ["exit code 0"],
 			"failure": false
+		},
+		{
+			"name": "notes",
+			"logs": ["exit code 0"],
+			"failure": false
 		}
 	],
 	"failure": false,
@@ -216,8 +250,9 @@ Stdout (the only JSON line):
 }
 ```
 
-When the compile step fails, `tests` is omitted. The lint step ran first and
-also failed (flake8 reports a syntax error as `E999`):
+When the compile step fails, `tests` is omitted and the notes step does not run.
+The lint step ran first and also failed (flake8 reports a syntax error as
+`E999`):
 
 ```json
 {
@@ -265,8 +300,8 @@ student repo). This image is self-contained and does **not** use them.
 - **No network** assumptions; the image does not clone or call out.
 - **No secrets** are read or required.
 - **Stateless**: no data is persisted between runs.
-- `COMMAND_TIMEOUT` bounds each step (lint, compile and test) via subprocess
-  timeouts.
+- `COMMAND_TIMEOUT` bounds each step (lint, compile, notes and test) via
+  subprocess timeouts.
 - The submission directory only needs to be **readable** by UID 1000; nothing is
   written to it.
 
@@ -280,13 +315,14 @@ Ensures the base image is available (building it from the local `../grader-base`
 checkout when that exists, so a stale registry or local copy is never reused),
 then builds the grader image and runs these scenarios: correct submissions, a
 broken solution, a syntax error, missing env, unknown exercise, a mounted
-infinite-loop solution that proves `COMMAND_TIMEOUT` is enforced, the baked
-`manifest.yaml` shape, a nested-subtask fixture round-trip, the `print_trio`
-multi-file submission without `solution.py`, the `print_toplevel` submission
-with a bare top-level print (import-time output is redirected to stderr, stdout
-stays pure JSON), and the `stdin_read` submission that reads stdin at top level
-(non-fatal descriptive import note, tests still run, `failure` stays false) -
-validating both exit codes and the `GraderResult` shape against the contract.
+infinite-loop solution that proves `COMMAND_TIMEOUT` is enforced, a missing
+`NOTES.md`, an invalid Zeitbedarf entry, the baked `manifest.yaml` shape, a
+nested-subtask fixture round-trip, the `print_trio` multi-file submission
+without `solution.py`, the `print_toplevel` submission with a bare top-level
+print (import-time output is redirected to stderr, stdout stays pure JSON), and
+the `stdin_read` submission that reads stdin at top level (non-fatal descriptive
+import note, tests still run, `failure` stays false) - validating both exit
+codes and the `GraderResult` shape against the contract.
 
 ## Adding an exercise
 
@@ -299,7 +335,10 @@ validating both exit codes and the `GraderResult` shape against the contract.
    explicitly: `contextlib.redirect_stdout` around `runpy.run_path(<file>)` or a
    `main()` call, or
    `subprocess.run([sys.executable, <file>], capture_output=True, text=True)`.
-   For a submission that reads stdin, use the harness the base image ships:
+   Compare the captured output with `harness.assert_lines(actual, expected)`,
+   which raises an `AssertionError` with a summary, the first differing line,
+   and a unified diff instead of a one-line list comparison. For a submission
+   that reads stdin, use the harness the base image ships:
    `import _hopper_harness as harness` (the reserved name cannot be shadowed by
    a submission file) and feed stdin explicitly. Importing such a submission
    hits EOF and the runner records a `tests.notes` entry instead of a
@@ -318,14 +357,14 @@ validating both exit codes and the `GraderResult` shape against the contract.
         # Subprocess: program gets "3\n4\n" on stdin, output is captured.
         proc = harness.run_program(os.path.join(SUBMISSION, "ladder.py"), stdin_text="3\n4\n")
         assert proc.returncode == 0
-        assert proc.lines == ["5.0"]
+        harness.assert_lines(proc.lines, ["5.0"])
 
 
     def test_program_in_process():
         # In-process: runpy under a patched sys.stdin; second value is the
         # module globals.
         out, g = harness.run_module(os.path.join(SUBMISSION, "ladder.py"), stdin_text="6\n8\n")
-        assert out == "10.0\n"
+        harness.assert_lines(out, "10.0\n")
         assert g["width"] == 6
     ```
 
@@ -336,7 +375,9 @@ validating both exit codes and the `GraderResult` shape against the contract.
    filenames. Each file is imported as a module named by its stem; `solution.py`
    is not special (the `count_vowels`/`is_palindrome` examples use it as their
    single file, `print_trio` uses three files and no `solution.py`).
-4. Run with `EXERCISE=<exercise>`.
+4. Provide a `NOTES.md` in the same directory with exactly one
+   `Zeitbedarf: <number> h` line (for example `Zeitbedarf: 1.5 h`).
+5. Run with `EXERCISE=<exercise>`.
 
 ## `builder_image` / `grader_image` usage
 

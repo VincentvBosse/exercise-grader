@@ -1,11 +1,14 @@
 # Grader stage config - deadline grade & report (JOB_KIND=grade).
 #
 # Lint (flake8) and compile check every .py file in the submission (any
-# filenames; solution.py is not special). Lint uses on_failure: continue
-# so every check runs and is reported; a lint or compile failure marks the
-# grade as failed (automatic zero, see docs/build.md). Ordered steps +
-# optional tests. Commands are argv arrays (no shell). ${SUBMISSION} and
-# ${TESTS_DIR} are exported by the framework at runtime.
+# filenames; solution.py is not special). The notes step validates NOTES.md
+# and its Zeitbedarf entry. Lint uses on_failure: continue so a lint failure
+# is reported; compile uses on_failure: stop, so a syntax error omits the notes
+# check and tests; notes uses on_failure: continue so a notes failure still
+# lets the tests run. A lint, compile, or notes failure marks the grade as
+# failed (automatic zero, see docs/build.md). Ordered steps + optional tests.
+# Commands are argv arrays (no shell). ${SUBMISSION} and ${TESTS_DIR} are
+# exported by the framework at runtime.
 
 steps:
   - name: lint
@@ -36,6 +39,13 @@ steps:
         sys.exit(0 if ok else 1)
       - "${SUBMISSION}"
     on_failure: stop
+
+  - name: notes
+    command:
+      - python3
+      - /opt/grader-base/validate_notes.py
+      - "${SUBMISSION}"
+    on_failure: continue
 
 tests:
   command:

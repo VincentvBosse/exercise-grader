@@ -4,7 +4,8 @@
 # Ensures codeberg.org/hopper/grader-base:latest is available (pulls it, or
 # builds it from a local checkout of ../grader-base), then builds the grader
 # image and runs several scenarios validating the emitted GraderResult JSON
-# against the contract. Exits non-zero on any failure.
+# against the contract. The grader runs lint, compile, and notes steps, then the
+# bundled tests. Exits non-zero on any failure.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -257,8 +258,10 @@ python3 -c '
 import json,sys
 o=json.loads(sys.argv[1])
 assert o["failure"] is False, "expected overall failure=false"
+assert [s["name"] for s in o["steps"]]==["lint","compile","notes"], o["steps"]
 assert o["steps"][0]["name"]=="lint" and o["steps"][0]["failure"] is False
 assert next(s for s in o["steps"] if s["name"]=="compile")["failure"] is False
+assert next(s for s in o["steps"] if s["name"]=="notes")["failure"] is False
 assert o["tests"]["run"]==6, o["tests"]["run"]
 assert len(o["tests"]["passed"])==6, o["tests"]["passed"]
 assert o["tests"]["failures"]==[] and o["tests"]["errors"]==[]
@@ -276,6 +279,8 @@ python3 -c '
 import json,sys
 o=json.loads(sys.argv[1])
 assert o["failure"] is False
+assert [s["name"] for s in o["steps"]]==["lint","compile","notes"], o["steps"]
+assert all(s["failure"] is False for s in o["steps"]), o["steps"]
 assert o["tests"]["run"]==5
 assert len(o["tests"]["passed"])==5
 assert o["tests"]["failure"] is False
@@ -291,6 +296,11 @@ cat >"$TMPDIR/broken/count_vowels/solution.py" <<'PY'
 def count_vowels(s):
     return 0  # wrong
 PY
+cat >"$TMPDIR/broken/count_vowels/NOTES.md" <<'MD'
+# Notes
+
+Zeitbedarf: 1.0 h
+MD
 run_case "count_vowels broken" 0 \
 	-e COURSE=2026WS-eidp -e STUDENT=carol -e EXERCISE=count_vowels -e JOB_KIND=grade \
 	-v "$TMPDIR/broken:/workspace"
@@ -299,6 +309,7 @@ import json,sys
 o=json.loads(sys.argv[1])
 assert o["failure"] is False, "test failures must not set top-level failure"
 assert next(s for s in o["steps"] if s["name"]=="compile")["failure"] is False, "compile should pass"
+assert next(s for s in o["steps"] if s["name"]=="notes")["failure"] is False, "notes should pass"
 assert o["tests"]["failure"] is True
 assert o["tests"]["run"]==6
 assert len(o["tests"]["failures"])>=1, o["tests"]["failures"]
@@ -323,6 +334,7 @@ o=json.loads(sys.argv[1])
 assert o["failure"] is True
 assert o["steps"][0]["name"]=="lint", "lint runs first and continues (may fail on a syntax error)"
 assert next(s for s in o["steps"] if s["name"]=="compile")["failure"] is True
+assert [s["name"] for s in o["steps"]]==["lint","compile"], "compile stops before notes and tests"
 assert "tests" not in o, "tests must be omitted when compile fails"
 print("  contract checks: ok")
 ' "$(cat "$OUT")" || {
@@ -345,6 +357,11 @@ def is_palindrome(s):
     while True:
         pass
 PY
+cat >"$TMPDIR/loop/is_palindrome/NOTES.md" <<'MD'
+# Notes
+
+Zeitbedarf: 0.5 h
+MD
 run_case "timeout_loop" 0 \
 	-e EXERCISE=is_palindrome -e JOB_KIND=grade -e COMMAND_TIMEOUT=2 \
 	-v "$TMPDIR/loop:/workspace"
@@ -352,6 +369,7 @@ python3 -c '
 import json,sys
 o=json.loads(sys.argv[1])
 assert o["failure"] is False, "test timeout must not set top-level failure"
+assert next(s for s in o["steps"] if s["name"]=="notes")["failure"] is False, "notes should pass"
 assert "tests" in o, "tests must be present (compile passed, test timed out)"
 assert o["tests"]["failure"] is True
 assert o["tests"]["run"]==0, o["tests"]["run"]
@@ -405,7 +423,8 @@ python3 -c '
 import json,sys
 o=json.loads(sys.argv[1])
 assert o["failure"] is False
-assert o["steps"][0]["failure"] is False
+assert [s["name"] for s in o["steps"]]==["lint","compile","notes"], o["steps"]
+assert all(s["failure"] is False for s in o["steps"]), o["steps"]
 assert o["tests"]["run"]==4, o["tests"]["run"]
 assert len(o["tests"]["passed"])==4
 assert o["tests"]["failure"] is False
@@ -422,7 +441,8 @@ python3 -c '
 import json,sys
 o=json.loads(sys.argv[1])
 assert o["failure"] is False
-assert o["steps"][0]["failure"] is False
+assert [s["name"] for s in o["steps"]]==["lint","compile","notes"], o["steps"]
+assert all(s["failure"] is False for s in o["steps"]), o["steps"]
 assert o["tests"]["run"]==2, o["tests"]["run"]
 assert len(o["tests"]["passed"])==2
 assert o["tests"]["failure"] is False
@@ -448,7 +468,8 @@ python3 -c '
 import json,sys
 o=json.loads(sys.argv[1])
 assert o["failure"] is False
-assert o["steps"][0]["failure"] is False
+assert [s["name"] for s in o["steps"]]==["lint","compile","notes"], o["steps"]
+assert all(s["failure"] is False for s in o["steps"]), o["steps"]
 assert o["tests"]["run"]==2, o["tests"]["run"]
 assert len(o["tests"]["passed"])==2
 assert o["tests"]["failure"] is False
@@ -460,6 +481,64 @@ assert "__main__" not in notes[0]["message"], notes
 print("  contract checks: ok")
 ' "$(cat "$OUT")" || {
 	red "FAIL: stdin_read contract assertion"
+	FAIL=$((FAIL + 1))
+}
+
+bold "Case 13: missing NOTES.md (mounted) - expect exit 0, notes failure, tests still run"
+mkdir -p "$TMPDIR/nonotes/count_vowels"
+cat >"$TMPDIR/nonotes/count_vowels/solution.py" <<'PY'
+def count_vowels(s):
+    return sum(1 for c in s if c in "aeiouAEIOU")
+PY
+# No NOTES.md -> notes failure
+run_case "missing NOTES.md" 0 \
+	-e COURSE=2026WS-eidp -e STUDENT=gina -e EXERCISE=count_vowels -e JOB_KIND=grade \
+	-v "$TMPDIR/nonotes:/workspace"
+python3 -c '
+import json,sys
+o=json.loads(sys.argv[1])
+assert o["failure"] is True, o
+assert [s["name"] for s in o["steps"]]==["lint","compile","notes"], o["steps"]
+assert o["steps"][0]["failure"] is False, o["steps"][0]
+assert o["steps"][1]["failure"] is False, o["steps"][1]
+assert o["steps"][2]["name"]=="notes" and o["steps"][2]["failure"] is True, o["steps"][2]
+assert o["tests"]["run"]==6, o["tests"]["run"]
+assert len(o["tests"]["passed"])==6, o["tests"]["passed"]
+assert o["tests"]["failure"] is False, "notes failure must not fail tests"
+print("  contract checks: ok")
+' "$(cat "$OUT")" || {
+	red "FAIL: missing NOTES.md contract assertion"
+	FAIL=$((FAIL + 1))
+}
+
+bold "Case 14: invalid/missing Zeitbedarf (mounted) - expect exit 0, notes failure, tests still run"
+mkdir -p "$TMPDIR/nozeit/count_vowels"
+cat >"$TMPDIR/nozeit/count_vowels/solution.py" <<'PY'
+def count_vowels(s):
+    return sum(1 for c in s if c in "aeiouAEIOU")
+PY
+cat >"$TMPDIR/nozeit/count_vowels/NOTES.md" <<'MD'
+# Notes
+
+I forgot to record the time.
+MD
+run_case "invalid Zeitbedarf" 0 \
+	-e COURSE=2026WS-eidp -e STUDENT=henry -e EXERCISE=count_vowels -e JOB_KIND=grade \
+	-v "$TMPDIR/nozeit:/workspace"
+python3 -c '
+import json,sys
+o=json.loads(sys.argv[1])
+assert o["failure"] is True, o
+assert [s["name"] for s in o["steps"]]==["lint","compile","notes"], o["steps"]
+assert o["steps"][0]["failure"] is False, o["steps"][0]
+assert o["steps"][1]["failure"] is False, o["steps"][1]
+assert o["steps"][2]["name"]=="notes" and o["steps"][2]["failure"] is True, o["steps"][2]
+assert o["tests"]["run"]==6, o["tests"]["run"]
+assert len(o["tests"]["passed"])==6, o["tests"]["passed"]
+assert o["tests"]["failure"] is False, "notes failure must not fail tests"
+print("  contract checks: ok")
+' "$(cat "$OUT")" || {
+	red "FAIL: invalid Zeitbedarf contract assertion"
 	FAIL=$((FAIL + 1))
 }
 
