@@ -1,8 +1,9 @@
 # Grader image - deadline testing & reporting.
 #
 # Derives from codeberg.org/hopper/grader-base:latest (shared framework).
-# This Dockerfile adds only the stage config, task tests, and a demo
-# workspace - no run.py, testrunner.py, or schema duplication.
+# This Dockerfile adds only the stage config, the course-specific notes
+# validator, task tests, and a demo workspace - no run.py, testrunner.py, or
+# schema duplication.
 #
 # Self-contained, stateless, no network. Runs as the non-root user
 # inherited from the base image (UID/GID 1000). The submission is expected
@@ -15,8 +16,10 @@ FROM codeberg.org/hopper/grader-base:latest
 USER root
 RUN pip install --no-cache-dir flake8
 
-# Stage config and bundled task tests (owned by root, readable by all).
+# Stage config, the course-specific notes validator, and bundled task tests
+# (owned by root, readable by all).
 COPY config.yaml /opt/grader-base/config.yaml
+COPY validate_notes.py /opt/grader-base/validate_notes.py
 COPY tasks/ /opt/grader-base/tasks/
 
 # Task structure manifest for the build service (README contract, see
