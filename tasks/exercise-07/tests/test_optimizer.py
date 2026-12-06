@@ -255,3 +255,11 @@ def test_ex2d_repl():
     _, out = harness.run_callable(repl, stdin_text=text)
     expected_stdout= "> = ((x + x) + (x + x))\n= (2 * (x + x))\n= (2 * (2 * x))\n= ((2 * 2) * x)\n= (4 * x)\n\n> Good bye!\n"
     harness.assert_lines(out, expected_stdout)
+    text = "5 ( 23\nquit\n"
+    _, out = harness.run_callable(repl, stdin_text=text)
+    expected_stdout= "> Invalid expression\n\n> Good bye!\n"
+    harness.assert_lines(out, expected_stdout)
+    text = "quit\n"
+    _, out = harness.run_callable(repl, stdin_text=text)
+    expected_stdout= "> Good bye!\n"
+    harness.assert_lines(out, expected_stdout)

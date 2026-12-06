@@ -14,7 +14,7 @@ FROM codeberg.org/hopper/grader-base:latest
 # Grader-specific tool: flake8 for the lint step. The base image ships
 # only PyYAML, so install flake8 here as root before switching back.
 USER root
-RUN pip install --no-cache-dir flake8
+RUN pip install --no-cache-dir flake8 pygame-ce
 
 # Stage config, the course-specific notes validator, and bundled task tests
 # (owned by root, readable by all).
