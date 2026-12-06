@@ -153,3 +153,31 @@ exercises:
           - key: "6.1g"
             title: "Items aufsammeln"
             points: 4
+  exercise-07:
+    tasks:
+      - key: "7.1"
+        title: "Bäume"
+        points: 6
+        subtasks:
+          - key: "7.1a"
+            title: "replace_at"
+            points: 3
+          - key: "7.1b"
+            title: "is_mirror"
+            points: 3
+      - key: "7.2"
+        title: "Symbolische Arithmetik"
+        points: 14
+        subtasks:
+          - key: "7.2a"
+            title: "node_to_str"
+            points: 2
+          - key: "7.2b"
+            title: "optimize_step"
+            points: 8
+          - key: "7.2c"
+            title: "optimize"
+            points: 2
+          - key: "7.2d"
+            title: "repl"
+            points: 2
