@@ -12,26 +12,19 @@ SUBMISSION = os.environ["SUBMISSION"]
 pfad = os.path.join(os.environ["SUBMISSION"], "trees.py")
 
 # helper functions
-def resolve_type_alias(t: Type) -> Type:
-    while isinstance(t, TypeAliasType | GenericAlias) and hasattr(t, "__value__"):
-        if isinstance(t, TypeAliasType):
-            t = t.__value__
-        elif isinstance(t, GenericAlias):
-            t = t.__value__[*t.__args__]
-    return t
-
 def check_annot(function: Callable, expected: list[Type], ret=None):
-    actual = function.__annotations__
-    if "self" in actual:
-        del actual["self"]
-    return_type = actual["return"] if "return" in actual else None
-    actual = list(actual.values())[:-1] if "return" in actual else list(actual.values())
-    for a, e in zip(actual, expected):
-        a = resolve_type_alias(a)
-        e = resolve_type_alias(e)
-        if a != e:
+    annots = function.__annotations__
+    return_type = annots.get("return", None)
+    param_annots = [v for k, v in annots.items() if k not in ("self", "return")]
+
+    if len(param_annots) != len(expected):
+        return False
+
+    for a, e in zip(param_annots, expected):
+        if not types_are_equivalent(a, e):
             return False
-    return resolve_type_alias(ret) == resolve_type_alias(return_type)
+
+    return types_are_equivalent(ret, return_type)
 
 def check_no_top_level_stmts() -> bool:
     with open(pfad, 'r') as f:
