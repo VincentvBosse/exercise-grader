@@ -445,5 +445,8 @@ def test_ex1g_shoot():
     assert p.alive
     assert ship.shots == 2
     ship.shots = 0
+    p.update(10, 10, 1 / 3)
+    assert math.isclose(p.position.y, 4.0)
+    assert math.isclose(ship.position.y, 5.0)
     p = ship.shoot()
     assert p == None
