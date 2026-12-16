@@ -208,3 +208,6 @@ exercises:
           - key: "8.1g"
             title: "Methode shoot"
             points: 2
+      - key: "8.2"
+        title: "Erfahrungen"
+        points: 0
