@@ -211,3 +211,44 @@ exercises:
       - key: "8.2"
         title: "Erfahrungen"
         points: 0
+  exercise-09:
+    tasks:
+      - key: "9.1"
+        title: "Datenkapselung und dunder-Methoden"
+        points: 8
+        subtasks:
+          - key: "9.1a"
+            title: "Datenklasse, Getter und Setter"
+            points: 3
+          - key: "9.1b"
+            title: "Vergleichsoperatoren"
+            points: 2.5
+          - key: "9.1c"
+            title: "Arithmetik"
+            points: 1.5
+          - key: "9.1d"
+            title: "String-Repräsentation"
+            points: 1
+      - key: "9.2"
+        title: "Bibliotheksverwaltung"
+        points: 9
+        subtasks:
+          - key: "9.2a"
+            title: "Datenklasse Book"
+            points: 4
+          - key: "9.2b"
+            title: "Datenklasse Library"
+            points: 5
+      - key: "9.3"
+        title: "Dictionaries"
+        points: 3
+        subtasks:
+          - key: "9.3a"
+            title: "by_age"
+            points: 1.5
+          - key: "9.3b"
+            title: "same_height"
+            points: 1.5
+      - key: "9.4"
+        title: "Erfahrungen"
+        points: 0
